@@ -57,7 +57,6 @@ else
     SCENES_DIR="$INPUT_DIR"
 fi
 
-
 # --- 5. Logging & Environment Setup ---
 unset PROJ_LIB
 unset PROJ_DATA
@@ -86,13 +85,15 @@ next_year=$(( target_year + 1 ))
 log "Stage 1: HLS download and Stage 2 EVI calculation"
 
 cmd_download=(
-    uv run --no-dev "${basedir}/hls_download_scenes_dps.py"
+    uv run --no-dev "${basedir}/hls_stream_scenes.py"
     --mgrs_tile="$tile"
     --start_date="$prev_year-01-01" 
     --end_date="$next_year-12-31" 
     --output_dir="$SCENES_DIR"
     --n_workers="$N_DOWNLOAD_WORKERS"
+    # --limit=25
 )
+
 UV_PROJECT="${basedir}" "${cmd_download[@]}"
 # hls_download_scenes_dps.py --mgrs_tile=18SUJ --start_date=2024-01-01 --end_date=2024-01-31 --output_dir=temp_test --n_workers=2
 
@@ -113,14 +114,19 @@ UV_PROJECT="${basedir}" "${cmd[@]}"
 
 
 log "Stage 4: Uploading phenometrics to S3"
+if [[ "$SCENES_DIR" != "$OUTPUT_DIR" ]]; then
+    log "Copying QA files (MaskCounts, ViablePct) from $SCENES_DIR to $OUTPUT_DIR/$tile/$target_year/"
+    find "$SCENES_DIR" -type f \( -name "*MaskCount*.tif" -o -name "*ViablePct*.tif" \) -exec cp {} "$OUTPUT_DIR/$tile/$target_year/" \;
+fi
+
 cmd=(
     uv run --no-dev "${basedir}/phenometrics_output.py" 
     --tile="${tile}"
     --results_path="${OUTPUT_DIR}"
     --output_prefix="${output_prefix}"
 )
-# python phenometrics_output.py --tile="11SPS" --results_path="output-test" --output_prefix="shared/colinquinn/test"
 
+# python phenometrics_output.py --tile="11SPS" --results_path="output-test" --output_prefix="shared/colinquinn/test"
 UV_PROJECT="${basedir}" "${cmd[@]}"
 
 log "===== Pipeline Complete ====="
