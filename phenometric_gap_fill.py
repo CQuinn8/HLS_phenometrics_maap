@@ -208,12 +208,14 @@ def infill_gaps_from_context_years(
             if np.isnan(inject_vals).all():
                 continue
 
-            ts = pd.Timestamp(ctx_da.time.values[c_idx])
+            ts = pd.Timestamp(ctx_da.time.values[c_idx])            
+            if ts.month == 2 and ts.day == 29:
+                if not pd.Timestamp(year=target_year, month=1, day=1).is_leap_year:
+                    ts = ts.replace(day=28)  # Shift from Feb 29 to Feb 28            
             new_ts = ts.replace(year=target_year)
             new_ts_np = np.datetime64(new_ts)
 
-            # If timestamp already exists, fill its NaN pixels directly
-            # rather than injecting a duplicate
+            # 1. If timestamp already exists, fill its NaN pixels directly rather than injecting a duplicate
             if new_ts_np in target_da.time.values:
                 t_match = np.where(target_da.time.values == new_ts_np)[0]
                 if len(t_match) > 0:
@@ -226,7 +228,24 @@ def infill_gaps_from_context_years(
                     )
                     target_da.values[t_match[0]] = merged
                 continue
-
+            
+            # 2. Merge if timestamp already exists in newly INJECTED context (both Feb 28/29)
+            if new_ts_np in extra_das:
+                existing = extra_das[new_ts_np].values[0]
+                
+                # Take the mean of the two context observations
+                valid_count = (~np.isnan(existing)).astype(int) + (~np.isnan(inject_vals)).astype(int)
+                sum_vals = np.nan_to_num(existing) + np.nan_to_num(inject_vals)
+                
+                merged = np.where(
+                    valid_count > 0,
+                    sum_vals / valid_count,
+                    np.nan
+                ).astype(np.float32)
+                
+                extra_das[new_ts_np].values[0] = merged
+                continue
+                
             new_da = xr.DataArray(
                 inject_vals[np.newaxis, :, :],
                 dims=target_da.dims,
