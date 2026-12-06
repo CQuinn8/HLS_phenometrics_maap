@@ -842,7 +842,17 @@ def annual_phenometrics_chunk(chunk: xr.DataArray,
 
                 # Slice times for this specific cycle context
                 c_start, c_end = cycle['gu_min_idx'], cycle['gd_min_idx']
-                metrics['annual_mean'][c_idx, yi, xi] = np.nanmean(pixel_evi[c_start:c_end])
+                
+                if c_start == c_end:
+                    # Fallback: Cycle is a single point,  mean is just the pixel value
+                    metrics['annual_mean'][c_idx, yi, xi] = pixel_evi[c_start]
+                elif c_start < c_end:
+                    # Standard: Cycle spans multiple observations. 
+                    # Use +1 to include the final observation in the mean.
+                    metrics['annual_mean'][c_idx, yi, xi] = np.nanmean(pixel_evi[c_start:c_end + 1])
+                else:
+                    # Failsafe for malformed data
+                    metrics['annual_mean'][c_idx, yi, xi] = np.nan
 
                 thresh_val = cycle['min_evi2'] + (cycle['amp'] * threshold_greenup_pct)
                 mid_thresh_val = cycle['min_evi2'] + (cycle['amp'] * 0.50)
@@ -1460,7 +1470,7 @@ def full_pipeline_chunk(chunk: xr.DataArray,
 
     # -------------------------------------------------------------------------
     # Step 8: Annual phenometrics
-    print("Step 8: Calculate phenometrics")
+    print("Step 8: Calculate phenometrics", flush=True)
 
     if use_context_months:
         chunk_for_pheno = smoothed_year_pheno
