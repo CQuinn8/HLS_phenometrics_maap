@@ -114,9 +114,19 @@ UV_PROJECT="${basedir}" "${cmd[@]}"
 
 
 log "Stage 4: Uploading phenometrics to S3"
-if [[ "$SCENES_DIR" != "$OUTPUT_DIR" ]]; then
-    log "Copying QA files (MaskCounts, ViablePct) from $SCENES_DIR to $OUTPUT_DIR/$tile/$target_year/"
-    find "$SCENES_DIR" -type f \( -name "*MaskCount*.tif" -o -name "*ViablePct*.tif" \) -exec cp {} "$OUTPUT_DIR/$tile/$target_year/" \;
+STATS_DIR="$SCENES_DIR/$tile/annual_stats"
+TARGET_DIR="$OUTPUT_DIR/$tile/$target_year"
+
+mkdir -p "$TARGET_DIR"
+
+if [[ -d "$STATS_DIR" ]]; then
+    log "Copying QA files (MaskCounts, ViablePct) for $target_year to $TARGET_DIR/"
+    
+    find "$STATS_DIR" -type f \
+        \( -name "*.${target_year}.*MaskCount*.tif" -o -name "*.${target_year}.*ViablePct*.tif" \) \
+        -exec cp {} "$TARGET_DIR/" \;
+else
+    log "Warning: QA stats directory not found at $STATS_DIR. Were any scenes processed?"
 fi
 
 cmd=(

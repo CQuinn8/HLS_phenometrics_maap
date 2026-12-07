@@ -181,7 +181,7 @@ def infill_gaps_from_context_years(
     )
 
     # ── Step 1: identify context timesteps with no nearby target timestep ─
-    extra_das = []
+    extra_das = {}
     target_valid = ~np.isnan(target_da.values)
 
     for ctx_year in context_years:
@@ -255,12 +255,12 @@ def infill_gaps_from_context_years(
                     'x': target_da.x,
                 }
             )
-            extra_das.append(new_da)
+            extra_das[new_ts_np] = new_da
 
     # ── Step 2: merge injected timesteps into target, sort by time ────────
     if extra_das:
         target_augmented = xr.concat(
-            [target_da] + extra_das, dim='time'
+            [target_da] + list(extra_das.values()), dim='time'
         ).sortby('time')
         print(f"  [infill] Injected {len(extra_das)} new timesteps "
               f"from context years")
