@@ -6,13 +6,22 @@ set -euo pipefail
 
 basedir=$(dirname "$(readlink -f "$0")")
 
-# --- 1. Argument Parsing ---
-# if [[ $# -lt 2 || $# -gt 4 ]]; then
-#     echo "Error: Expected 2 - 4  arguments, got $#"
-#     echo "Usage: $0 <tile> <target_year> [save_scenes=false] [output_prefix=shared/colinquinn/HLS_phenometrics]"
-#     exit 1
-# fi
+export PATH="$HOME/.local/bin:$PATH"
+echo "DEBUG: PATH is now $PATH"
+echo "DEBUG: HOME is $HOME"
 
+if command -v uv &> /dev/null; then
+    echo "DEBUG: Success! uv is located at $(which uv)"
+    uv --version
+else
+    echo "DEBUG: uv not found in PATH."
+    ls -la "$HOME/.local/bin" || echo "Directory $HOME/.local/bin does not exist"
+    
+    echo "DEBUG: search the whole home directory:"
+    find "$HOME" -name "uv" -type f 2>/dev/null || echo "Not found in HOME."
+fi
+
+# --- 1. Argument Parsing ---
 echo "DEBUG: All arguments passed to this script by CWL are: $@"
 
 while [[ $# -gt 0 ]]; do
