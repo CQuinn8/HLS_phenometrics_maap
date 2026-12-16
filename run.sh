@@ -12,10 +12,33 @@ if [[ $# -lt 2 || $# -gt 4 ]]; then
     echo "Usage: $0 <tile> <target_year> [save_scenes=false] [output_prefix=shared/colinquinn/HLS_phenometrics]"
     exit 1
 fi
-tile="$1"
-target_year="$2"
-save_scenes="${3:-false}"
-output_prefix="${4:-}"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --tile)
+            tile="$2"
+            shift 2 ;;
+        --target_year)
+            target_year="$2"
+            shift 2 ;;
+        --save_scenes)
+            save_scenes="$2"
+            shift 2 ;;
+        --output_prefix)
+            output_prefix="$2"
+            shift 2 ;;
+        *)
+        echo "Unknown argument: $1"
+        exit 1
+        ;;
+    esac
+done
+
+# Verify required arguments exist
+if [[ -z "${tile:-}" || -z "${target_year:-}" ]]; then
+    echo "Error: Missing required arguments --tile or --target_year"
+    exit 1
+fi
 
 # --- 2. Configuration & Paths ---
 basedir=$(dirname "$(readlink -f "$0")")
