@@ -6,6 +6,7 @@ set -euo pipefail
 
 basedir=$(dirname "$(readlink -f "$0")")
 
+# Testing
 export PATH="$HOME/.local/bin:$PATH"
 echo "DEBUG: PATH is now $PATH"
 echo "DEBUG: HOME is $HOME"

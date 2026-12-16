@@ -8,14 +8,14 @@ command -v curl >/dev/null 2>&1 || {
     conda install --solver classic -y curl
 }
 
-# 2. Install Conda packages
-echo "Installing earthaccess and awscli via Conda..."
+# 2. Install packages
+echo "Installing earthaccess, awscli, and uv via Conda..."
 # conda install -y -c conda-forge curl earthaccess awscli
-pip install earthaccess awscli
+pip install earthaccess awscli uv
 
 # 3. install uv
-curl -LsSf https://astral.sh/uv/install.sh | sh
-source $HOME/.local/bin/env
+# curl -LsSf https://astral.sh/uv/install.sh | sh
+# source $HOME/.local/bin/env
 
 # Get current location of build script
 basedir=$( cd "$(dirname "$0")" ; pwd -P )
