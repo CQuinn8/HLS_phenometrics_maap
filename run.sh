@@ -6,24 +6,11 @@ set -euo pipefail
 
 basedir=$(dirname "$(readlink -f "$0")")
 
-# Testing
-export PATH="$HOME/.local/bin:$PATH"
-echo "DEBUG: PATH is now $PATH"
-echo "DEBUG: HOME is $HOME"
-
-if command -v uv &> /dev/null; then
-    echo "DEBUG: Success! uv is located at $(which uv)"
-    uv --version
-else
-    echo "DEBUG: uv not found in PATH."
-    ls -la "$HOME/.local/bin" || echo "Directory $HOME/.local/bin does not exist"
-    
-    echo "DEBUG: search the whole home directory:"
-    find "$HOME" -name "uv" -type f 2>/dev/null || echo "Not found in HOME."
-fi
-
 # --- 1. Argument Parsing ---
-echo "DEBUG: All arguments passed to this script by CWL are: $@"
+echo "Arguments passed to this script by CWL are: $@"
+save_scenes="false"
+output_prefix=""
+chunk_size=1220  
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -36,6 +23,9 @@ while [[ $# -gt 0 ]]; do
         --save_scenes)
             save_scenes="$2"
             shift 2 ;;
+        --chunk_size)
+            chunk_size="$2" 
+            shift 2 ;;      
         --output_prefix)
             output_prefix="$2"
             shift 2 ;;
@@ -54,7 +44,6 @@ fi
 
 # --- 2. Configuration & Paths ---
 basedir=$(dirname "$(readlink -f "$0")")
-chunk_size=1220
 context_months=12
 
 OUTPUT_DIR="output"
@@ -73,7 +62,7 @@ fi
 
 # Download Workers
 if [[ $NPROC -le 4 ]]; then
-    N_DOWNLOAD_WORKERS=1                                   
+    N_DOWNLOAD_WORKERS=1                                    
 elif [[ $NPROC -le 8 ]]; then
     N_DOWNLOAD_WORKERS=$(( NPROC / 2 ))
 else
